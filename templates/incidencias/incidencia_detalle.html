@@ -1,0 +1,219 @@
+{% extends "main_base.html" %}
+{% load auth_extras %}
+
+{% block title %}Detalle de Incidencia #{{ obj.id }} | Gestión Municipal{% endblock %}
+
+{% block dashboard_content %}
+<h1 class="h3 mb-4">Detalle de Incidencia #{{ obj.id }}</h1>
+
+<div class="row g-4">
+
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header py-3">
+                <h5 class="mb-0">{{ obj.titulo }}</h5>
+            </div>
+
+            <div class="card-body">
+                <dl class="row">
+
+                    <dt class="col-sm-4">Estado</dt>
+                    <dd class="col-sm-8">
+                        {% if obj.estado == 'Pendiente' %}
+                            <span class="badge bg-secondary">Pendiente</span>
+                        {% elif obj.estado == 'En Progreso' %}
+                            <span class="badge bg-warning text-dark">En Progreso</span>
+                        {% elif obj.estado == 'Completada' %}
+                            <span class="badge bg-success">Completada</span>
+                        {% elif obj.estado == 'Validada' %}
+                            <span class="badge bg-info">Validada</span>
+                        {% elif obj.estado == 'Rechazada' %}
+                            <span class="badge bg-danger">Rechazada</span>
+                        {% else %}
+                            {{ obj.estado }}
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4">Prioridad</dt>
+                    <dd class="col-sm-8">{{ obj.prioridad }}</dd>
+
+                    <dt class="col-sm-4">Departamento</dt>
+                    <dd class="col-sm-8">{{ obj.departamento }}</dd>
+
+                    <dt class="col-sm-4">Tipo de Incidencia</dt>
+                    <dd class="col-sm-8">
+                        {% if obj.encuesta and obj.encuesta.tipo_incidencia %}
+                            {{ obj.encuesta.tipo_incidencia }}
+                        {% else %}
+                            No asignado
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4">Cuadrilla Asignada</dt>
+                    <dd class="col-sm-8">
+                        {% if obj.cuadrilla %}
+                            {{ obj.cuadrilla }}
+                        {% else %}
+                            Sin asignar
+                        {% endif %}
+                    </dd>
+
+                    <hr class="my-2">
+
+                    <dt class="col-sm-12">Descripción</dt>
+                    <dd class="col-sm-12">{{ obj.descripcion|linebreaksbr }}</dd>
+
+                    {% if obj.motivo_rechazo %}
+                        <dt class="col-sm-12 text-danger">Motivo de Rechazo</dt>
+                        <dd class="col-sm-12">{{ obj.motivo_rechazo }}</dd>
+                    {% endif %}
+
+                    <hr class="my-2">
+
+                    <dt class="col-sm-4">Nombre Vecino</dt>
+                    <dd class="col-sm-8">{{ obj.nombre_vecino }}</dd>
+
+                    <dt class="col-sm-4">Correo Vecino</dt>
+                    <dd class="col-sm-8">{{ obj.correo_vecino }}</dd>
+
+                    <dt class="col-sm-4">Teléfono Vecino</dt>
+                    <dd class="col-sm-8">{{ obj.telefono_vecino }}</dd>
+
+                    <hr class="my-2">
+
+                    <dt class="col-sm-4">Fecha de Cierre</dt>
+                    <dd class="col-sm-8">
+                        {% if obj.fecha_cierre %}
+                            {{ obj.fecha_cierre|date:"d/m/Y H:i" }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </dd>
+
+                </dl>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-paperclip me-2"></i> Multimedia Adjunta
+                </h5>
+            </div>
+
+            <div class="card-body">
+                {% if obj.multimedias.exists %}
+                    <div class="list-group">
+                        {% for multimedia in obj.multimedias.all %}
+                            <div class="list-group-item d-flex flex-column mb-3">
+                                <div class="d-flex align-items-center">
+                                    {% if multimedia.tipo == 'imagen' %}
+                                        <i class="bi bi-image fs-4 me-3"></i>
+                                    {% elif multimedia.tipo == 'video' %}
+                                        <i class="bi bi-film fs-4 me-3"></i>
+                                    {% elif multimedia.tipo == 'audio' %}
+                                        <i class="bi bi-music-note fs-4 me-3"></i>
+                                    {% elif multimedia.formato|lower == 'pdf' %}
+                                        <i class="bi bi-filetype-pdf fs-4 me-3"></i>
+                                    {% else %}
+                                        <i class="bi bi-file-earmark-arrow-down fs-4 me-3"></i>
+                                    {% endif %}
+                                    <div>
+                                        <h6 class="mb-0">{{ multimedia.nombre }}</h6>
+                                        <small class="text-muted">
+                                            {{ multimedia.tipo|upper }} / {{ multimedia.formato|upper }}
+                                            — {{ multimedia.creadoEl|date:"d/m/Y H:i" }}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 text-center">
+                                    {% if multimedia.tipo == 'imagen' %}
+                                        <img src="{{ multimedia.archivo.url }}" class="img-fluid rounded mb-2" style="max-width: 100%; max-height: 400px;">
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}" target="_blank" class="btn btn-sm btn-primary">Ver imagen completa</a>
+                                    {% elif multimedia.tipo == 'video' %}
+                                        <video width="100%" controls class="rounded">
+                                            <source src="{{ multimedia.archivo.url }}" type="video/{{ multimedia.formato }}">
+                                            Tu navegador no soporta reproducción de video.
+                                        </video>
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}" target="_blank" class="btn btn-sm btn-primary mt-2">Descargar video</a>
+                                    {% elif multimedia.tipo == 'audio' %}
+                                        <audio controls class="w-100">
+                                            <source src="{{ multimedia.archivo.url }}" type="audio/{{ multimedia.formato }}">
+                                            Tu navegador no soporta reproducción de audio.
+                                        </audio>
+                                    {% elif multimedia.formato|lower == 'pdf' %}
+                                        <a href="{{ multimedia.archivo.url }}" target="_blank" class="btn btn-primary">Ver PDF</a>
+                                    {% else %}
+                                        <a href="{{ multimedia.archivo.url }}" target="_blank" class="btn btn-primary">Descargar archivo</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center">No hay archivos multimedia adjuntos.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="card shadow-sm border-0 rounded-3 mt-4">
+    <div class="card-body">
+        <h5 class="card-title">Acciones Disponibles</h5>
+
+        <div class="mt-3 d-flex flex-wrap gap-2">
+
+    {% if user.is_superuser or user|has_group:"Administrador" %}
+        <a href="{% url 'incidencias:incidencia_editar' obj.pk %}" class="btn btn-info">
+            <i class="bi bi-pencil-fill"></i> Editar
+        </a>
+        <a href="{% url 'incidencias:incidencia_eliminar' obj.pk %}" class="btn btn-danger">
+            <i class="bi bi-trash"></i> Eliminar
+        </a>
+    {% endif %}
+
+    {% if is_territorial %}
+        {% if obj.estado == 'Completada' %}
+            <a href="{% url 'territorial_app:validar_incidencia' obj.id %}" class="btn btn-success">Validar</a>
+            <a href="{% url 'territorial_app:rechazar_incidencia' obj.id %}" class="btn btn-danger">Rechazar</a>
+        {% endif %}
+        {% if obj.estado == 'Rechazada' or obj.estado == 'Pendiente' %}
+             <a href="{% url 'territorial_app:reasignar_incidencia' obj.id %}" class="btn btn-warning">Reasignar</a>
+        {% endif %}
+    {% endif %}
+
+    {% if is_departamento %}
+        {% if obj.estado == 'Pendiente' or obj.estado == 'Rechazada' %}
+            <a href="{% url 'organizacion:asignar_cuadrilla' obj.id %}" class="btn btn-primary">Asignar Cuadrilla</a>
+            <a href="{% url 'territorial_app:rechazar_incidencia' obj.id %}" class="btn btn-danger">Rechazar</a>
+        {% endif %}
+    {% endif %}
+
+    {% if is_jefe %}
+        {% if obj.estado == 'En Progreso' %}
+            <a href="{% url 'incidencias:subir_evidencia' obj.pk %}" class="btn btn-success">Subir evidencia</a>
+            {% if obj.multimedias.exists %}
+                <a href="{% url 'incidencias:finalizar_incidencia' obj.pk %}" class="btn btn-primary">
+                   <i class="bi bi-check-circle"></i> Finalizar Tarea
+                </a>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+
+    <a href="{% url 'incidencias:incidencias_lista' %}" class="btn btn-secondary ms-auto">
+        <i class="bi bi-arrow-left"></i> Volver a la lista
+    </a>
+</div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "main_base.html" %}
+{% load widget_tweaks %}
+
+{% block title %}
+  {% if modo == 'crear' %}Crear{% else %}Editar{% endif %} Encuesta | Gestión Municipal
+{% endblock %}
+
+{% block dashboard_content %}
+<h1 class="h3 mb-4">
+    {% if modo == 'crear' %}
+       Crear Nueva Encuesta
+    {% else %}
+       Editar Encuesta
+    {% endif %}
+</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        {% if modo == 'editar' and encuesta.estado %}
+            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>
+                    <strong>Advertencia:</strong> No se puede editar una encuesta activa. Debes bloquearla primero.
+                    <form method="post" action="{% url 'territorial_app:encuesta_toggle_estado' encuesta.id %}" class="d-inline ms-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning btn-sm">
+                           Bloquear Encuesta
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-body">
+                <form method="post" action="">
+                    {% csrf_token %}
+
+                    <fieldset {% if modo == 'editar' and encuesta.estado %}disabled{% endif %}>
+                        <legend class="h6 mb-3">Información de la Encuesta</legend>
+
+                        {% if encuesta_form.non_field_errors %}
+                          <div class="alert alert-danger">
+                            {{ encuesta_form.non_field_errors }}
+                          </div>
+                        {% endif %}
+
+                        {% for field in encuesta_form %}
+                            {% if field.field.widget.input_type == 'checkbox' %}
+                                <div class="mb-3">
+                                    <div class="form-check form-switch">
+                                        {{ field|add_class:"form-check-input" }}
+                                        <label for="{{ field.id_for_label }}" class="form-check-label">{{ field.label }}</label>
+                                    </div>
+                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                                </div>
+                            {% else %}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}:</label>
+
+                                    {% if field.field.widget.input_type == 'select' %}
+                                        {{ field|add_class:"form-select" }}
+                                    {% elif field.field.widget.input_type == 'textarea' %}
+                                        {{ field|add_class:"form-control"|attr:"rows:3" }}
+                                    {% else %}
+                                        {{ field|add_class:"form-control" }}
+                                    {% endif %}
+
+                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                    {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </fieldset>
+
+                    <hr>
+
+                    <h4 class="mt-4">Preguntas Base</h4>
+                    <div id="preguntas_base_container">
+                        {% for pb in preguntas_base %}
+                            <p>{{ pb.texto_pregunta }}</p>
+                        {% empty %}
+                            <p class="text-muted">No hay preguntas base para este tipo de incidencia.</p>
+                        {% endfor %}
+                    </div>
+
+                    <h4 class="mt-4">Preguntas Manuales</h4>
+                    <div id="manual_formset">
+                        {{ formset.management_form }}
+                        {% for f in formset %}
+                            {{ f.as_p }}
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="submit" name="agregar" class="btn btn-primary">Agregar Pregunta</button>
+                        <button type="submit" name="guardar" class="btn btn-success">Guardar Encuesta</button>
+                        <a href="{% url 'territorial_app:encuestas_lista' %}" class="btn btn-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const tipoSelect = document.querySelector('select[name="tipo_incidencia"]');
+    if (tipoSelect) {
+        tipoSelect.addEventListener('change', function() {
+            const tipoId = this.value;
+            fetch("{% url 'territorial_app:json_preguntas' %}?tipo=" + tipoId)
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('preguntas_base_container');
+                    container.innerHTML = '';
+                    data.forEach(function(preg) {
+                        const p = document.createElement('p');
+                        p.textContent = preg.texto_pregunta;
+                        container.appendChild(p);
+                    });
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

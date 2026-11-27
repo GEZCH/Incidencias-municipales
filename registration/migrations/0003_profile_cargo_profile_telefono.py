@@ -1,0 +1,23 @@
+                                               
+
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ("registration", "0002_alter_profile_id"),
+    ]
+
+    operations = [
+        migrations.AddField(
+            model_name="profile",
+            name="cargo",
+            field=models.CharField(blank=True, max_length=100, null=True),
+        ),
+        migrations.AddField(
+            model_name="profile",
+            name="telefono",
+            field=models.CharField(blank=True, max_length=20, null=True),
+        ),
+    ]

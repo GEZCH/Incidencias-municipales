@@ -1,0 +1,141 @@
+{% extends "main_base.html" %}
+
+{% block title %}Detalle de Encuesta - {{ encuesta.titulo }} | Gestión Municipal{% endblock %}
+
+{% block dashboard_content %}
+<h1 class="h3 mb-4">
+    <i class="bi bi-eye-fill me-2"></i> Detalle de Encuesta
+</h1>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header py-3">
+                <h5 class="mb-0">{{ encuesta.titulo }}</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3">ID</dt>
+                    <dd class="col-sm-9">{{ encuesta.id }}</dd>
+
+                    <dt class="col-sm-3">Descripción</dt>
+                    <dd class="col-sm-9">{{ encuesta.descripcion|linebreaksbr }}</dd>
+
+                    <dt class="col-sm-3">Ubicación</dt>
+                    <dd class="col-sm-9">{{ encuesta.ubicacion }}</dd>
+
+                    <dt class="col-sm-3">Prioridad</dt>
+                    <dd class="col-sm-9">{{ encuesta.prioridad }}</dd>
+
+                    <dt class="col-sm-3">Departamento</dt>
+                    <dd class="col-sm-9">{{ encuesta.departamento.nombre_departamento }}</dd>
+
+                    <dt class="col-sm-3">Dirección</dt>
+                    <dd class="col-sm-9">{{ encuesta.departamento.direccion.nombre_direccion }}</dd>
+
+                    <dt class="col-sm-3">Estado</dt>
+                    <dd class="col-sm-9">
+                        {% if encuesta.estado %}
+                          <span class="badge bg-success">✅ Activa</span>
+                        {% else %}
+                          <span class="badge bg-secondary">🔒 Bloqueada</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-3">Tipo Incidencia</dt>
+                    <dd class="col-sm-9">
+                        {% if encuesta.tipo_incidencia %}
+                            {{ encuesta.tipo_incidencia.nombre_problema }}
+                        {% else %}
+                            <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-3">Fecha de Creación</dt>
+                    <dd class="col-sm-9">{{ encuesta.creadoEl|date:"d/m/Y H:i:s" }}</dd>
+
+                    <dt class="col-sm-3">Última Actualización</dt>
+                    <dd class="col-sm-9">{{ encuesta.actualizadoEl|date:"d/m/Y H:i:s" }}</dd>
+                </dl>
+
+                <hr>
+                <h3>Preguntas Asociadas</h3>
+                {% if preguntas_con_respuestas %}
+                    <ul>
+                        {% for item in preguntas_con_respuestas %}
+                            <li>
+                                <strong>{{ item.texto_pregunta }}</strong> ({{ item.tipo_pregunta }})<br>
+                                Respuesta: {{ item.respuesta }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p><em>No hay preguntas asociadas.</em></p>
+                {% endif %}
+
+                <hr>
+                <h3>Evidencias Subidas</h3>
+                {% if evidencia_form %}
+                    <div>
+                        <h4>Subir Nueva Evidencia</h4>
+                        <form method="post" enctype="multipart/form-data" action="{% url 'territorial_app:evidencia_subir' encuesta.id %}">
+                            {% csrf_token %}
+                            <p>
+                                <label>Nombre:</label><br>
+                                {{ evidencia_form.nombre }}
+                                {% if evidencia_form.nombre.errors %}
+                                    <span style="color: red;">{{ evidencia_form.nombre.errors }}</span>
+                                {% endif %}
+                            </p>
+
+                            <p>
+                                <label>Archivo:</label><br>
+                                {{ evidencia_form.archivo }}
+                                {% if evidencia_form.archivo.errors %}
+                                    <span style="color: red;">{{ evidencia_form.archivo.errors }}</span>
+                                {% endif %}
+                            </p>
+
+                            <button type="submit">Subir Evidencia</button>
+                        </form>
+                    </div>
+                    <hr>
+                {% endif %}
+
+                {% if evidencias %}
+                    <ul>
+                        {% for evidencia in evidencias %}
+                            <li>
+                                <strong>{{ evidencia.nombre }}</strong> - {{ evidencia.tipo }} ({{ evidencia.formato }})
+                                {% if evidencia.tipo == 'imagen' %}
+                                    <br><img src="{{ evidencia.archivo.url }}" alt="{{ evidencia.nombre }}" style="max-width: 300px; max-height: 300px;">
+                                {% elif evidencia.tipo == 'video' %}
+                                    <br><video controls style="max-width: 300px;"><source src="{{ evidencia.archivo.url }}" type="video/{{ evidencia.formato }}"></video>
+                                {% elif evidencia.tipo == 'audio' %}
+                                    <br><audio controls><source src="{{ evidencia.archivo.url }}" type="audio/{{ evidencia.formato }}"></audio>
+                                {% else %}
+                                    <br><a href="{{ evidencia.archivo.url }}" target="_blank">Descargar {{ evidencia.formato|upper }}</a>
+                                {% endif %}
+                                {% if evidencia.tamanio %}
+                                    <br><small>Tamaño: {{ evidencia.tamanio|filesizeformat }}</small>
+                                {% endif %}
+                                <small>Subido: {{ evidencia.creadoEl|date:"d/m/Y H:i" }}</small>
+
+                                <form method="post" action="{% url 'territorial_app:evidencia_eliminar' evidencia.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" onclick="return confirm('¿Seguro que deseas eliminar esta evidencia?')">Eliminar</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p><em>No hay evidencias asociadas.</em></p>
+                {% endif %}
+
+                <hr>
+                <a href="{% url 'territorial_app:encuestas_lista' %}" class="btn btn-secondary">Volver</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

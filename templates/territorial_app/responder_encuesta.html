@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Responder encuesta{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Responder encuesta de incidencia: {{ encuesta.titulo }}</h2>
+
+
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Información de la incidencia</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>ID:</strong> {{ incidencia.id }}</p>
+            <p><strong>Título:</strong> {{ incidencia.titulo }}</p>
+            <p><strong>Estado:</strong>
+                <span class="badge bg-warning text-dark">{{ incidencia.get_estado_display|default:incidencia.estado }}</span>
+            </p>
+            <p><strong>Departamento:</strong> {{ incidencia.departamento.nombre_departamento }}</p>
+            <p><strong>Cuadrilla:</strong> {{ incidencia.cuadrilla.nombre_cuadrilla }}</p>
+        </div>
+    </div>
+
+
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Encuesta y Evidencia</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+
+                <h6>Respuestas de la encuesta:</h6>
+                {% for pregunta in preguntas %}
+                    <div class="mb-3">
+                        <label for="respuesta_{{ pregunta.id }}" class="form-label">{{ pregunta.texto_pregunta }}</label>
+                        <input type="text"
+                               class="form-control"
+                               name="respuesta_{{ pregunta.id }}"
+                               id="respuesta_{{ pregunta.id }}"
+                               value="{{ pregunta.respuestas.first.texto_respuesta|default_if_none:'' }}">
+                    </div>
+                {% endfor %}
+
+                <hr>
+
+
+                <h6>Subir evidencia (opcional):</h6>
+                <div class="mb-3">
+                    <label for="{{ form.nombre.id_for_label }}" class="form-label">{{ form.nombre.label }}</label>
+                    {{ form.nombre }}
+                </div>
+                <div class="mb-3">
+                    {{ form.archivo.label_tag }}
+                    {{ form.archivo }}
+                    {% if form.archivo.help_text %}
+                        <div class="form-text">{{ form.archivo.help_text }}</div>
+                    {% endif %}
+                    {% for error in form.archivo.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">✅ Completar Encuesta</button>
+                    <a href="{% url 'incidencias:incidencias_lista' %}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    {% if incidencia.multimedias.exists %}
+        <div class="card mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">📎 Evidencias previas ({{ incidencia.multimedias.count }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for multimedia in incidencia.multimedias.all %}
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span>
+                                        {% if multimedia.tipo == 'imagen' %}
+                                            🖼️ {{ multimedia.nombre }}
+                                        {% elif multimedia.tipo == 'video' %}
+                                            🎥 {{ multimedia.nombre }}
+                                        {% elif multimedia.tipo == 'audio' %}
+                                            🎵 {{ multimedia.nombre }}
+                                        {% elif multimedia.tipo == 'documento' %}
+                                            📄 {{ multimedia.nombre }}
+                                        {% else %}
+                                            📎 {{ multimedia.nombre }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="badge bg-info">{{ multimedia.tipo }}</span>
+                                </div>
+                                <div class="card-body text-center">
+                                    {% if multimedia.tipo == 'imagen' %}
+
+                                        <img src="{{ multimedia.archivo.url }}"
+                                             alt="{{ multimedia.nombre }}"
+                                             class="img-fluid rounded mb-2"
+                                             style="max-height: 300px; max-width: 100%; object-fit: contain;">
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}"
+                                           target="_blank"
+                                           class="btn btn-sm btn-primary mt-2">
+                                            Ver imagen completa
+                                        </a>
+
+                                    {% elif multimedia.tipo == 'video' %}
+
+                                        <video controls
+                                               class="rounded w-100"
+                                               style="max-height: 300px;">
+                                            <source src="{{ multimedia.archivo.url }}" type="video/{{ multimedia.formato }}">
+                                            Tu navegador no soporta reproducción de video.
+                                        </video>
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}"
+                                           target="_blank"
+                                           class="btn btn-sm btn-primary mt-2">
+                                            Descargar video
+                                        </a>
+
+                                    {% elif multimedia.tipo == 'audio' %}
+
+                                        <audio controls class="w-100">
+                                            <source src="{{ multimedia.archivo.url }}" type="audio/{{ multimedia.formato }}">
+                                            Tu navegador no soporta reproducción de audio.
+                                        </audio>
+
+                                    {% elif multimedia.formato|lower == 'pdf' %}
+
+                                        <i class="bi bi-filetype-pdf" style="font-size: 4rem;"></i>
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}"
+                                           target="_blank"
+                                           class="btn btn-primary mt-2">
+                                            📄 Abrir PDF
+                                        </a>
+
+                                    {% else %}
+
+                                        <i class="bi bi-file-earmark-arrow-down" style="font-size: 4rem;"></i>
+                                        <br>
+                                        <a href="{{ multimedia.archivo.url }}"
+                                           target="_blank"
+                                           class="btn btn-primary mt-2">
+                                            ⬇️ Descargar archivo
+                                        </a>
+                                    {% endif %}
+
+
+                                    <div class="mt-2">
+                                        <small class="text-muted d-block">
+                                            Formato: {{ multimedia.formato|upper }}
+                                        </small>
+                                        {% if multimedia.tamanio %}
+                                            <small class="text-muted d-block">
+                                                Tamaño: {{ multimedia.tamanio|filesizeformat }}
+                                            </small>
+                                        {% endif %}
+                                        <small class="text-muted d-block">
+                                            Subido: {{ multimedia.creadoEl|date:"d/m/Y H:i" }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No hay evidencias previas asociadas a esta incidencia.
+        </div>
+    {% endif %}
+
+
+    <div class="mt-3">
+        <a href="{% url 'incidencias:incidencias_lista' %}" class="btn btn-secondary">
+            ← Volver a incidencias
+        </a>
+    </div>
+</div>
+{% endblock %}

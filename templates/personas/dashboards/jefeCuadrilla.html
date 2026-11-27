@@ -1,0 +1,113 @@
+{% extends "main_base.html" %}
+{% block dashboard_content %}
+<div class="container mt-4">
+  <h1>Panel Jefe de Cuadrilla</h1>
+  <p>Bienvenido, <strong>{{ user.first_name }} {{ user.last_name }}</strong>. Aquí puedes organizar tus cuadrillas y gestionar incidencias.</p>
+  <hr>
+
+  {% if cuadrillas %}
+  <h3> Mis Cuadrillas ({{ cuadrillas.count }})</h3>
+  <div class="row mb-4">
+    {% for cuadrilla in cuadrillas %}
+      <div class="col-md-6 mb-3">
+        <div class="card">
+          <div class="card-body">
+            <h5>{{ cuadrilla.nombre_cuadrilla }}</h5>
+            <p><strong>Departamento:</strong> {{ cuadrilla.departamento.nombre_departamento|default:"No asignado" }}</p>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <hr>
+
+  <h3>Incidencias Pendientes ({{ incidencias_pendientes.count }})</h3>
+  {% if incidencias_pendientes %}
+  <table class="table table-striped mt-3">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Título</th>
+        <th>Prioridad</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for incidencia in incidencias_pendientes %}
+      <tr>
+        <td>{{ incidencia.id }}</td>
+        <td>{{ incidencia.titulo }}</td>
+        <td>{{ incidencia.prioridad }}</td>
+        <td>
+          <a href="{% url 'incidencias:incidencia_detalle' incidencia.id %}" class="btn btn-sm btn-primary">Ver</a>
+
+          {% if user.is_superuser or user.is_jefe %}
+            <a href="{% url 'incidencias:incidencia_editar' incidencia.id %}" class="btn btn-sm btn-info">Editar</a>
+            <form method="post" action="{% url 'incidencias:incidencia_toggle_estado' incidencia.id %}" class="d-inline">
+              {% csrf_token %}
+              {% if incidencia.estado %}
+                <button type="submit" class="btn btn-sm btn-warning">Bloquear</button>
+              {% else %}
+                <button type="submit" class="btn btn-sm btn-success">Activar</button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No hay incidencias pendientes.</p>
+  {% endif %}
+
+  <hr>
+
+  <h3>Incidencias En Progreso ({{ incidencias_en_progreso.count }})</h3>
+  {% if incidencias_en_progreso %}
+  <table class="table table-striped mt-3">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Título</th>
+        <th>Prioridad</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for incidencia in incidencias_en_progreso %}
+      <tr>
+        <td>{{ incidencia.id }}</td>
+        <td>{{ incidencia.titulo }}</td>
+        <td>{{ incidencia.prioridad }}</td>
+        <td>
+          <a href="{% url 'incidencias:incidencia_detalle' incidencia.id %}" class="btn btn-sm btn-primary">Ver</a>
+          {% if user.is_superuser or user.is_jefe %}
+            <a href="{% url 'incidencias:incidencia_editar' incidencia.id %}" class="btn btn-sm btn-info">Editar</a>
+            <form method="post" action="{% url 'incidencias:incidencia_toggle_estado' incidencia.id %}" class="d-inline">
+              {% csrf_token %}
+              {% if incidencia.estado %}
+                <button type="submit" class="btn btn-sm btn-warning">Bloquear</button>
+              {% else %}
+                <button type="submit" class="btn btn-sm btn-success">Activar</button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No hay incidencias en progreso.</p>
+  {% endif %}
+
+  <hr>
+
+  <div class="mt-4">
+    <a href="{% url 'incidencias:incidencias_lista' %}" class="btn btn-primary"> Ver todas las Incidencias</a>
+  </div>
+</div>
+{% endblock %}
